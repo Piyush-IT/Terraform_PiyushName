@@ -1,0 +1,33 @@
+# ----- Flask backend -----
+dnf install -y python3.12 python3.12-pip
+mkdir -p /opt/backend
+
+cat > /opt/backend/app.py <<'APP_EOF'
+${app_py}
+APP_EOF
+
+cat > /opt/backend/requirements.txt <<'REQ_EOF'
+${requirements}
+REQ_EOF
+
+python3.12 -m venv /opt/backend/venv
+/opt/backend/venv/bin/pip install -r /opt/backend/requirements.txt
+
+cat > /etc/systemd/system/backend.service <<'UNIT_EOF'
+[Unit]
+Description=Flask backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=appuser
+WorkingDirectory=/opt/backend
+ExecStart=/opt/backend/venv/bin/gunicorn --bind 0.0.0.0:${backend_port} --workers 2 app:app
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT_EOF
+
+systemctl daemon-reload
+systemctl enable --now backend

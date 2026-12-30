@@ -1,0 +1,35 @@
+# ----- Express frontend -----
+dnf install -y nodejs24 nodejs24-npm
+mkdir -p /opt/frontend
+
+cat > /opt/frontend/server.js <<'APP_EOF'
+${server_js}
+APP_EOF
+
+cat > /opt/frontend/package.json <<'PKG_EOF'
+${package_json}
+PKG_EOF
+
+cd /opt/frontend
+npm-24 install --omit=dev
+
+cat > /etc/systemd/system/frontend.service <<'UNIT_EOF'
+[Unit]
+Description=Express frontend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=appuser
+WorkingDirectory=/opt/frontend
+Environment=PORT=${frontend_port}
+Environment=BACKEND_URL=${backend_url}
+ExecStart=/usr/bin/node-24 server.js
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT_EOF
+
+systemctl daemon-reload
+systemctl enable --now frontend
